@@ -3,7 +3,7 @@
 # Auto-configured by setup-cicd.sh -c github
 #
 # Compiler: XC16 2.10
-# DFP: Not detected (legacy device or Makefiles not generated)
+# DFP: dsPIC33CK-MP_DFP 1.15.423
 # Image: dspmaster/mplabx-xc16:2.10
 #
 # To customize:
@@ -49,12 +49,9 @@ ENV PATH="/opt/microchip/xc16/v${XC16_VERSION}/bin:$PATH"
 # =============================================================================
 
 # Install DFP: dsPIC33CK-MP_DFP v1.15.423
-ENV DFP_NAME=dsPIC33CK-MP_DFP
-ENV DFP_VERSION=1.15.423
-
-RUN mkdir -p /opt/microchip/packs/Microchip/${DFP_NAME}/${DFP_VERSION} \
-    && wget -q "https://packs.download.microchip.com/Microchip.${DFP_NAME}.${DFP_VERSION}.atpack" -O /tmp/dfp.atpack \
-    && unzip -q /tmp/dfp.atpack -d /opt/microchip/packs/Microchip/${DFP_NAME}/${DFP_VERSION} \
+RUN mkdir -p /opt/microchip/packs/Microchip/dsPIC33CK-MP_DFP/1.15.423 \
+    && wget -q "https://packs.download.microchip.com/Microchip.dsPIC33CK-MP_DFP.1.15.423.atpack" -O /tmp/dfp.atpack \
+    && unzip -q /tmp/dfp.atpack -d /opt/microchip/packs/Microchip/dsPIC33CK-MP_DFP/1.15.423 \
     && rm /tmp/dfp.atpack
 
 # Set working directory

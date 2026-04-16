@@ -1,0 +1,31 @@
+# =============================================================================
+# Project Manifest - Single Source of Truth for Component Versions
+# =============================================================================
+# This file defines the approved tool and component versions for the project.
+# Any changes to this file require maintainer approval via PR review.
+
+project:
+  name: TestCICD
+  type: melody  # melody (8/16-bit) or harmony (32-bit)
+
+# Tool versions
+tools:
+  mplab_x: "6.30"
+  compiler: "XC16"
+  compiler_version: "2.10"
+  mcc: "5.7.1"
+
+# Device configuration
+mplab_config:
+  device: "dsPIC33CK256MP508"
+  
+# Device Family Packs
+packs:
+  dsPIC33CK-MP_DFP: "1.15.423"
+
+# Governance metadata
+governance:
+  maintainers:
+    - "maintainer@example.com"
+  created: "2026-04-17"
+  last_updated: "2026-04-17"
