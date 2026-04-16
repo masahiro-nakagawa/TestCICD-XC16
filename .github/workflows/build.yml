@@ -1,0 +1,114 @@
+# =============================================================================
+# MPLAB X Project Build Workflow
+# Auto-configured by setup-cicd.sh -c github
+#
+# This workflow builds the MPLAB X project on:
+#   - Pull requests to main branch
+#   - Pushes to main branch
+#
+# Build failures will block PR merges when branch protection is enabled.
+#
+# Compiler: XC16 2.10
+# Docker Image: dspmaster/mplabx-xc16:2.10
+#
+# IMPORTANT: The Docker image must exist before this workflow can run.
+# If the image doesn't exist, run the 'Build and Push Docker Image' workflow first.
+# =============================================================================
+
+name: Build MPLAB X Project
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:  # Allow manual trigger
+
+env:
+  DOCKER_IMAGE: dspmaster/mplabx-xc16:2.10
+
+jobs:
+  # First, verify the Docker image exists on Docker Hub
+  check-docker-image:
+    runs-on: ubuntu-latest
+    outputs:
+      image-exists: ${{ steps.check.outputs.exists }}
+    steps:
+      - name: Check if Docker image exists
+        id: check
+        run: |
+          echo "Checking if Docker image ${{ env.DOCKER_IMAGE }} exists..."
+          if docker manifest inspect ${{ env.DOCKER_IMAGE }} > /dev/null 2>&1; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Docker image found."
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "::error::Docker image ${{ env.DOCKER_IMAGE }} not found on Docker Hub."
+            echo ""
+            echo "=========================================="
+            echo "  HOW TO FIX THIS ERROR"
+            echo "=========================================="
+            echo ""
+            echo "The Docker image must be built and pushed before the build can run."
+            echo ""
+            echo "Option 1: Trigger the Docker build workflow manually"
+            echo "  gh workflow run docker-build.yml --ref main"
+            echo ""
+            echo "Option 2: Push changes to docker/ directory on main branch"
+            echo "  This will automatically trigger the docker-build workflow."
+            echo ""
+            echo "Option 3: Use GitHub Actions UI"
+            echo "  Go to Actions > 'Build and Push Docker Image' > Run workflow"
+            echo ""
+            exit 1
+          fi
+
+  build:
+    needs: check-docker-image
+    if: needs.check-docker-image.outputs.image-exists == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: dspmaster/mplabx-xc16:2.10
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Verify build environment
+        run: |
+          echo "Verifying build environment..."
+          echo "Compiler info:"
+          which xc8-cc xc16-gcc xc32-gcc 2>/dev/null | head -1 || echo "Compiler binary location check"
+          echo ""
+          echo "DFP installation:"
+          ls -la /opt/microchip/packs/Microchip/ 2>/dev/null || echo "Warning: DFP directory not found"
+      
+      - name: Setup Makefiles
+        run: |
+          # Copy pre-adjusted Makefiles from docker/makefiles/ to nbproject/
+          cp docker/makefiles/* firmware/TestCICD.X/nbproject/
+      
+      - name: Build project
+        run: make -C firmware/TestCICD.X CONF=default
+      
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: build-output
+          path: |
+            firmware/TestCICD.X/dist/
+          retention-days: 7
+      
+      - name: Build summary
+        if: always()
+        run: |
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Item | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Project | TestCICD |" >> $GITHUB_STEP_SUMMARY
+          echo "| Configuration | default |" >> $GITHUB_STEP_SUMMARY
+          echo "| Compiler | XC16 2.10 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Docker Image | dspmaster/mplabx-xc16:2.10 |" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | ${{ job.status }} |" >> $GITHUB_STEP_SUMMARY
